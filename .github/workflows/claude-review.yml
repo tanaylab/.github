@@ -3,13 +3,21 @@
 name: Claude review (reusable)
 on:
   workflow_call:
+    inputs:
+      runs-on:
+        # JSON, so a caller can pass a label list. Private repos in the n100-n102-private runner group pass
+        # '["self-hosted", "Linux", "X64"]'. Leave the default in public repos: fork PRs there must not reach
+        # self-hosted runners.
+        description: runs-on for the review job, as JSON
+        type: string
+        default: '"ubuntu-latest"'
     secrets:
       ANTHROPIC_API_KEY:
         required: false
 
 jobs:
   review:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
     timeout-minutes: 30
     permissions:
       contents: read
@@ -25,13 +33,15 @@ jobs:
         with:
           repository: tanaylab/.github
           path: reviewer-src
+      # Self-hosted runners use the node's python3 (3.11).
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'
         with:
           python-version: "3.12"
-      - run: pip install -q -r reviewer-src/reviewer/requirements.txt
+      - run: python3 -m venv .venv && .venv/bin/pip install -q -r reviewer-src/reviewer/requirements.txt
       - name: Review
         working-directory: reviewer-src
-        run: python -m reviewer.review
+        run: ../.venv/bin/python -m reviewer.review
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
