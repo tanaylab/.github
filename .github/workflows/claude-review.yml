@@ -38,6 +38,18 @@ jobs:
         if: runner.environment == 'github-hosted'
         with:
           python-version: "3.12"
+      # The reviewer calls gh. Hosted runners have it; self-hosted ones get a pinned copy in the runner's
+      # tool cache, which is kept between jobs.
+      - name: gh CLI
+        if: runner.environment != 'github-hosted'
+        run: |
+          command -v gh && exit 0
+          v=2.108.0; d="$RUNNER_TOOL_CACHE/gh/$v"
+          if [ ! -x "$d/bin/gh" ]; then
+            mkdir -p "$d"
+            curl -fsSL "https://github.com/cli/cli/releases/download/v$v/gh_${v}_linux_amd64.tar.gz" | tar -xz -C "$d" --strip-components=1
+          fi
+          echo "$d/bin" >> "$GITHUB_PATH"
       - run: python3 -m venv .venv && .venv/bin/pip install -q -r reviewer-src/reviewer/requirements.txt
       - name: Review
         working-directory: reviewer-src
