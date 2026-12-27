@@ -19,13 +19,13 @@ It calls the Claude API with a key from the lab's Console org, so it is paid fro
 
 Without step 2 the workflow runs and exits with a notice, without reviewing.
 
-In a private repo, the review can run on the lab's self-hosted runners (n100, n102) instead of paid GitHub minutes. Add the repo to the `n100-n102-private` runner group (Organization settings > Actions > Runner groups), and in the repo's `claude-review.yml` pass:
+In a private repo the review runs on the lab's self-hosted runners (n100, n102), which are open to all private repos through the `n100-n102-private` runner group; in a public repo it runs on `ubuntu-latest`. To override, pass a JSON `runs-on`:
 ```yaml
     uses: tanaylab/.github/.github/workflows/claude-review.yml@main
     with:
-      runs-on: '["self-hosted", "Linux", "X64"]'
+      runs-on: '"ubuntu-latest"'
 ```
-Never do this in a public repo.
+Never pass self-hosted labels in a public repo.
 
 ### Turn it off
 
