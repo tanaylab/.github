@@ -5,19 +5,19 @@ on:
   workflow_call:
     inputs:
       runs-on:
-        # JSON, so a caller can pass a label list. Private repos in the n100-n102-private runner group pass
-        # '["self-hosted", "Linux", "X64"]'. Leave the default in public repos: fork PRs there must not reach
-        # self-hosted runners.
-        description: runs-on for the review job, as JSON
+        # JSON, so a caller can pass a label list. Empty: the n100/n102 self-hosted runners in a private repo
+        # (every private repo is in the n100-n102-private runner group), ubuntu-latest in a public one, where
+        # fork PRs must not reach self-hosted runners.
+        description: runs-on for the review job, as JSON; empty picks by repo visibility
         type: string
-        default: '"ubuntu-latest"'
+        default: ''
     secrets:
       ANTHROPIC_API_KEY:
         required: false
 
 jobs:
   review:
-    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    runs-on: ${{ inputs.runs-on != '' && fromJSON(inputs.runs-on) || (github.event.repository.private && fromJSON('["self-hosted", "Linux", "X64"]') || 'ubuntu-latest') }}
     timeout-minutes: 30
     permissions:
       contents: read
